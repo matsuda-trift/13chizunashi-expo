@@ -1,22 +1,25 @@
 {
   "expo": {
-    "name": "チズナシ!",
+    "name": "Nomap",
     "slug": "chizunashi-expo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "13chizunashiexpo",
+    "scheme": "nomap",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.trift.nomap",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "目的地までの方向と距離を案内するため、現在地の取得が必要です。",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "目的地までの方向と距離を案内するため、現在地の取得が必要です。",
-        "NSMotionUsageDescription": "コンパスを表示するために端末の方位センサーを利用します。"
+        "NSMotionUsageDescription": "コンパスを表示するために端末の方位センサーを利用します。",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
+      "package": "com.trift.nomap",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -43,11 +46,25 @@
             "backgroundColor": "#000000"
           }
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "2987ef5e-3399-418f-a2b0-ad80fb526cf4"
+      }
+    },
+    "owner": "matsuda-t",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2987ef5e-3399-418f-a2b0-ad80fb526cf4"
     }
   }
 }

@@ -43,7 +43,7 @@ export const PermissionGuideContent = ({
       <View style={styles.header}>
         <Text style={styles.title}>権限ガイド</Text>
         <Text style={styles.subtitle}>
-          チズナシ! では目的地までの方向と距離を計測するために、位置情報と方位センサーの許可が必要です。
+          Nomap では目的地までの方向と距離を計測するために、位置情報と方位センサーの許可が必要です。
         </Text>
       </View>
       <StatusCard
@@ -56,7 +56,7 @@ export const PermissionGuideContent = ({
       />
       <View style={styles.instructions}>
         <Text style={styles.instructionTitle}>iOS の場合</Text>
-        <Text style={styles.body}>設定 &gt; プライバシーとセキュリティ &gt; 位置情報サービス から チズナシ! を許可</Text>
+        <Text style={styles.body}>設定 &gt; プライバシーとセキュリティ &gt; 位置情報サービス から Nomap を許可</Text>
         <Text style={styles.body}>設定 &gt; プライバシーとセキュリティ &gt; モーションとフィットネス でコンパスを許可</Text>
         <Pressable
           style={styles.settingsButton}
@@ -67,7 +67,7 @@ export const PermissionGuideContent = ({
       </View>
       <View style={styles.instructions}>
         <Text style={styles.instructionTitle}>Android の場合</Text>
-        <Text style={styles.body}>設定 &gt; 位置情報 &gt; アプリの権限 で チズナシ! の位置情報を「常に許可」または「アプリの使用中のみ許可」に設定</Text>
+        <Text style={styles.body}>設定 &gt; 位置情報 &gt; アプリの権限 で Nomap の位置情報を「常に許可」または「アプリの使用中のみ許可」に設定</Text>
         <Text style={styles.body}>設定 &gt; セキュリティ &gt; センサー許可 から方位センサーを有効化</Text>
         <Pressable
           style={styles.settingsButton}

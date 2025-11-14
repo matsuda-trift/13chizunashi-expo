@@ -8,70 +8,79 @@ type Props = {
   distanceLabel: string;
   bearingLabel: string;
   arrival: boolean;
+  accuracyWarning?: string | null;
 };
 
 export const CompassArrow = memo(
-  ({ pointerAngle, deviceHeading: _deviceHeading, distanceLabel, bearingLabel, arrival }: Props) => {
-    const grainLines = useMemo(() => Array.from({ length: 14 }, (_, i) => i), []);
-    const grainRings = useMemo(() => Array.from({ length: 3 }, (_, i) => i), []);
+  ({ pointerAngle, deviceHeading, distanceLabel, bearingLabel, arrival, accuracyWarning }: Props) => {
+    // 方角ラベル（N, E, S, W）のみ
+    const cardinalLabels = useMemo(() => [
+      { angle: 0, label: 'N', isRed: true },
+      { angle: 90, label: 'E', isRed: false },
+      { angle: 180, label: 'S', isRed: false },
+      { angle: 270, label: 'W', isRed: false },
+    ], []);
+
+    // デバイスの回転に合わせて方角ラベルを逆回転させる（常にNが北を指すように）
+    const dialRotation = -deviceHeading;
 
     return (
       <View style={styles.container}>
         <View style={styles.dial}>
+          {/* 外周の微細なリング */}
           <View style={styles.outerRing} />
-          <View style={styles.innerFace}>
-            <View style={styles.woodBase} />
-            <View style={styles.woodOverlay} />
-            <View style={styles.woodGrain}>
-              {grainLines.map((index) => (
+
+          {/* 方角ラベル（N, E, S, W）を回転させる */}
+          <View style={[styles.labelsContainer, { transform: [{ rotate: `${dialRotation}deg` }] }]}>
+            {cardinalLabels.map(({ angle, label, isRed }) => {
+              const labelRadius = CARDINAL_LABEL_RADIUS;
+              const angleRad = (angle * Math.PI) / 180;
+              const x = Math.sin(angleRad) * labelRadius;
+              const y = -Math.cos(angleRad) * labelRadius;
+              
+              return (
                 <View
-                  key={`grain-line-${index}`}
+                  key={`cardinal-${label}`}
                   style={[
-                    styles.woodGrainLine,
+                    styles.cardinalLabel,
                     {
-                      top: 18 + index * 16,
-                      opacity: index % 2 === 0 ? 0.16 : 0.08,
-                      transform: [{ rotate: `${index % 3 === 0 ? -4 : 3}deg` }],
+                      transform: [
+                        { translateX: x },
+                        { translateY: y },
+                      ],
                     },
                   ]}
-                />
-              ))}
-            </View>
-            <View style={styles.woodKnotsLayer}>
-              {grainRings.map((index) => {
-                const size = FACE_SIZE - 90 - index * 28;
-                return (
+                >
                   <View
-                    key={`grain-ring-${index}`}
-                    style={[
-                      styles.woodRing,
-                      {
-                        width: size,
-                        height: size,
-                        borderRadius: size / 2,
-                        opacity: 0.1 - index * 0.015,
-                      },
-                    ]}
-                  />
-                );
-              })}
-            </View>
-            <View pointerEvents="none" style={styles.glassHighlight} />
-            <View style={[styles.pointerContainer, { transform: [{ rotate: `${pointerAngle}deg` }] }]}>
-              <View style={styles.pointer}>
-                <View style={styles.pointerTopOutline} />
-                <View style={styles.pointerTop} />
-                <View style={styles.pointerBottomOutline} />
-                <View style={styles.pointerBottom} />
-                <View style={styles.pointerCenterOutline} />
-                <View style={styles.pointerCenter} />
-              </View>
-            </View>
+                    style={{
+                      transform: [{ rotate: `${deviceHeading}deg` }],
+                    }}
+                  >
+                    <Text style={[styles.cardinalText, isRed && styles.cardinalTextRed]}>
+                      {label}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
           </View>
-          <View pointerEvents="none" style={styles.innerShadow} />
+
+          {/* 赤い三角ニードル（目的地を指す） */}
+          <View style={[styles.pointerContainer, { transform: [{ rotate: `${pointerAngle}deg` }] }]}>
+            <View style={styles.needleTriangle} />
+            <View style={styles.pivotCircle} />
+          </View>
         </View>
+        
+        {/* デジタル表示 */}
+        <Text style={styles.digitalBearing}>{bearingLabel}</Text>
         <Text style={styles.distance}>{distanceLabel}</Text>
-        <Text style={styles.bearing}>{bearingLabel}</Text>
+        {accuracyWarning && (
+          <View style={styles.accuracyBadge}>
+            <View style={styles.accuracyDot} />
+            <Text style={styles.accuracyText}>{accuracyWarning}</Text>
+          </View>
+        )}
         {arrival && <Text style={styles.arrivalText}>目的地付近です</Text>}
       </View>
     );
@@ -80,184 +89,123 @@ export const CompassArrow = memo(
 
 CompassArrow.displayName = 'CompassArrow';
 
-const DIAL_SIZE = 260;
-const RADIUS = DIAL_SIZE / 2;
-const FACE_MARGIN = 32;
-const FACE_SIZE = DIAL_SIZE - FACE_MARGIN;
-const FACE_RADIUS = FACE_SIZE / 2;
-const POINTER_WIDTH = 18;
-const POINTER_LENGTH = FACE_RADIUS - 8;
+const DIAL_SIZE = 280;
+const DIAL_RADIUS = DIAL_SIZE / 2;
+const CARDINAL_LABEL_RADIUS = DIAL_RADIUS - 36;
+const CARDINAL_LABEL_BOX = 44;
+const PIVOT_SIZE = 28;
+const NEEDLE_BASE = PIVOT_SIZE;
+const NEEDLE_LENGTH = DIAL_RADIUS - 36;
 
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    gap: spacing(1),
+    gap: spacing(1.5),
   },
   dial: {
     width: DIAL_SIZE,
     height: DIAL_SIZE,
-    borderRadius: RADIUS,
+    borderRadius: DIAL_RADIUS,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#bdeaf3',
+    position: 'relative',
   },
   outerRing: {
     position: 'absolute',
     width: DIAL_SIZE - 8,
     height: DIAL_SIZE - 8,
     borderRadius: (DIAL_SIZE - 8) / 2,
-    backgroundColor: '#bdeaf3',
-    borderWidth: 4,
-    borderColor: '#9fd5e2',
-  },
-  innerFace: {
-    width: FACE_SIZE,
-    height: FACE_SIZE,
-    borderRadius: FACE_RADIUS,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#d4e6e0',
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.08)',
+    borderColor: colors.textPrimary + '33',
   },
-  woodBase: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#cde2dc',
-  },
-  woodOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#b7d1cb',
-    opacity: 0.35,
-  },
-  woodGrain: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  woodGrainLine: {
+  labelsContainer: {
     position: 'absolute',
-    left: -20,
-    width: FACE_SIZE + 40,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#ffffff',
+    width: DIAL_SIZE,
+    height: DIAL_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
   },
-  woodKnotsLayer: {
-    ...StyleSheet.absoluteFillObject,
+  cardinalLabel: {
+    position: 'absolute',
+    left: DIAL_RADIUS,
+    top: DIAL_RADIUS,
+    width: CARDINAL_LABEL_BOX,
+    height: CARDINAL_LABEL_BOX,
+    marginLeft: -CARDINAL_LABEL_BOX / 2,
+    marginTop: -CARDINAL_LABEL_BOX / 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  woodRing: {
-    position: 'absolute',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
-  },
-  glassHighlight: {
-    position: 'absolute',
-    top: 10,
-    width: FACE_SIZE * 0.94,
-    height: FACE_SIZE * 0.52,
-    borderRadius: FACE_SIZE,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    transform: [{ rotate: '-7deg' }],
-    opacity: 0.5,
-  },
-  pointerContainer: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 2,
-  },
-  pointer: {
-    width: FACE_SIZE,
-    height: FACE_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pointerTopOutline: {
-    position: 'absolute',
-    top: 10,
-    width: 0,
-    height: 0,
-    borderLeftWidth: POINTER_WIDTH + 1,
-    borderRightWidth: POINTER_WIDTH + 1,
-    borderBottomWidth: POINTER_LENGTH + 10,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderBottomColor: '#111111',
-  },
-  pointerTop: {
-    position: 'absolute',
-    top: 14,
-    width: 0,
-    height: 0,
-    borderLeftWidth: POINTER_WIDTH,
-    borderRightWidth: POINTER_WIDTH,
-    borderBottomWidth: POINTER_LENGTH + 6,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderBottomColor: '#bf3d6b',
-  },
-  pointerBottomOutline: {
-    position: 'absolute',
-    bottom: 10,
-    width: 0,
-    height: 0,
-    borderLeftWidth: POINTER_WIDTH + 1,
-    borderRightWidth: POINTER_WIDTH + 1,
-    borderTopWidth: POINTER_LENGTH + 10,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: '#111111',
-  },
-  pointerBottom: {
-    position: 'absolute',
-    bottom: 14,
-    width: 0,
-    height: 0,
-    borderLeftWidth: POINTER_WIDTH,
-    borderRightWidth: POINTER_WIDTH,
-    borderTopWidth: POINTER_LENGTH + 6,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: '#d9e3e2',
-  },
-  pointerCenterOutline: {
-    position: 'absolute',
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#1d1d1d',
-    borderWidth: 2,
-    borderColor: '#2c2c2c',
-  },
-  pointerCenter: {
-    position: 'absolute',
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#d6dfe1',
-    borderWidth: 2,
-    borderColor: '#111111',
-  },
-  innerShadow: {
-    position: 'absolute',
-    width: FACE_SIZE,
-    height: FACE_SIZE,
-    borderRadius: FACE_RADIUS,
-    borderWidth: 2,
-    borderColor: 'rgba(0, 0, 0, 0.08)',
-  },
-  distance: {
+  cardinalText: {
     color: colors.textPrimary,
-    fontSize: typography.sizes.lg,
+    fontSize: 24,
     fontWeight: typography.weights.bold,
   },
-  bearing: {
+  cardinalTextRed: {
+    color: colors.accent,
+  },
+  pointerContainer: {
+    position: 'absolute',
+    width: DIAL_SIZE,
+    height: DIAL_SIZE,
+    zIndex: 10,
+    pointerEvents: 'none',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  needleTriangle: {
+    position: 'absolute',
+    left: DIAL_RADIUS - NEEDLE_BASE / 2,
+    top: DIAL_RADIUS - NEEDLE_LENGTH,
+    width: 0,
+    height: 0,
+    borderLeftWidth: NEEDLE_BASE / 2,
+    borderRightWidth: NEEDLE_BASE / 2,
+    borderBottomWidth: NEEDLE_LENGTH,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: colors.accent,
+  },
+  pivotCircle: {
+    position: 'absolute',
+    width: PIVOT_SIZE,
+    height: PIVOT_SIZE,
+    borderRadius: PIVOT_SIZE / 2,
+    backgroundColor: colors.textMuted,
+    left: DIAL_RADIUS - PIVOT_SIZE / 2,
+    top: DIAL_RADIUS - PIVOT_SIZE / 2,
+  },
+  digitalBearing: {
+    color: colors.textPrimary,
+    fontSize: 32,
+    fontWeight: typography.weights.bold,
+    marginTop: spacing(1),
+  },
+  distance: {
     color: colors.textMuted,
-    fontSize: typography.sizes.md,
+    fontSize: typography.sizes.lg,
+    fontWeight: typography.weights.medium,
+  },
+  accuracyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing(0.5),
+  },
+  accuracyDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.warning,
+  },
+  accuracyText: {
+    color: colors.warning,
+    fontSize: typography.sizes.sm,
   },
   arrivalText: {
     color: colors.success,
     fontSize: typography.sizes.sm,
+    marginTop: spacing(0.5),
   },
 });

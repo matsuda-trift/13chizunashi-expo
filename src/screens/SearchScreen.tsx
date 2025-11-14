@@ -13,13 +13,13 @@ import { useHeadingSensor } from "@/hooks/useHeadingSensor";
 import { usePlacesSearch } from "@/hooks/usePlacesSearch";
 import { colors, spacing, typography } from "@/theme";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 
 export const SearchScreen = () => {
   const router = useRouter();
   const position = useCurrentPosition();
-  const heading = useHeadingSensor();
+  const heading = useHeadingSensor({ locationStatus: position.status });
   const places = usePlacesSearch({ origin: position.coords });
   const { clearCache } = places;
   const [guideVisible, setGuideVisible] = useState(false);
@@ -36,11 +36,19 @@ export const SearchScreen = () => {
     position.status === "granted" && heading.status === "granted";
   const showPermissionModal = !bothGranted;
 
-  const handleSelect = async (candidate: (typeof places.results)[number]) => {
+  const handleSelect = useCallback(async (candidate: (typeof places.results)[number]) => {
     await places.selectCandidate(candidate);
     places.setQuery("");
     Keyboard.dismiss();
-  };
+  }, [places]);
+
+  const handleSubmit = useCallback(() => {
+    if (places.isLoading) return;
+    if (places.results.length !== 1) return;
+    const soleCandidate = places.results[0];
+    if (!soleCandidate) return;
+    void handleSelect(soleCandidate);
+  }, [handleSelect, places.isLoading, places.results]);
 
   const hasTarget = Boolean(places.selectedTarget);
   const showResults = places.query.trim().length > 0;
@@ -80,6 +88,7 @@ export const SearchScreen = () => {
           onRequestLocation={position.requestPermission}
           onOpenLocationSettings={position.openSettings}
           onRequestHeading={heading.requestPermission}
+          onOpenHeadingSettings={heading.openSettings}
           onOpenGuide={() => setGuideVisible(true)}
         />
         <PermissionGuideModal
@@ -94,7 +103,7 @@ export const SearchScreen = () => {
           onRequestHeading={heading.requestPermission}
         />
         <View style={styles.header}>
-          <Text style={styles.title}>チズナシ!</Text>
+          <Text style={styles.title}>Nomap</Text>
           <Text style={styles.subtitle}>
             目的地までの方向と距離のみを提示します。
           </Text>
@@ -103,6 +112,7 @@ export const SearchScreen = () => {
           value={places.query}
           placeholder="（例）富士山"
           onChangeText={places.setQuery}
+          onSubmitEditing={handleSubmit}
           onClear={() => places.setQuery("")}
         />
         {showResults && (
@@ -138,6 +148,7 @@ export const SearchScreen = () => {
                 distanceLabel={compass.distanceLabel}
                 bearingLabel={compass.bearingLabel}
                 arrival={compass.arrived}
+                accuracyWarning={compass.accuracyWarning}
               />
             </>
           ) : (

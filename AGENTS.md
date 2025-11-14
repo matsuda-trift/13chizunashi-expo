@@ -1,4 +1,4 @@
-# AGENTS.md（Expo版｜チズナシ!）
+# AGENTS.md（Expo版｜Nomap）
 
 Next.js 版で確立した体験を Expo/React Native へ移植するためのミニマル指針。追加仕様は PRD 更新後に検討する。
 

@@ -10,7 +10,7 @@ import { StyleSheet, View } from "react-native";
 
 export const PermissionsScreen = () => {
   const position = useCurrentPosition();
-  const heading = useHeadingSensor();
+  const heading = useHeadingSensor({ locationStatus: position.status });
   const router = useRouter();
 
   return (

@@ -12,6 +12,7 @@ type Props = {
   onRequestLocation: () => Promise<void>;
   onOpenLocationSettings: () => Promise<void>;
   onRequestHeading: () => Promise<void>;
+  onOpenHeadingSettings: () => Promise<void>;
   onOpenGuide: () => void;
 };
 
@@ -30,13 +31,12 @@ export const PermissionModal = ({
   onRequestLocation,
   onOpenLocationSettings,
   onRequestHeading,
+  onOpenHeadingSettings,
   onOpenGuide,
 }: Props) => {
   // denied の時は「許可する」ボタンは表示しない（設定ボタンのみ）
   const showLocationRequest = locationStatus === "prompt" && !locationChecking;
   const showHeadingRequest = headingStatus === "prompt" && !headingChecking;
-  const canOpenSettings =
-    locationStatus === "denied" || headingStatus === "denied";
 
   return (
     <Modal
@@ -130,7 +130,7 @@ export const PermissionModal = ({
                         : styles.primaryButton
                     }
                     onPress={() => {
-                      void onOpenLocationSettings();
+                      void onOpenHeadingSettings();
                     }}
                   >
                     <Text

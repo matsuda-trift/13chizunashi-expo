@@ -2,10 +2,10 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '@/theme';
 
 const LINKS = [
-  { label: 'Privacy', url: 'https://trift.co/privacy' },
-  { label: 'Terms', url: 'https://trift.co/terms' },
-  { label: 'Legal', url: 'https://trift.co/legal' },
-  { label: 'Contact', url: 'https://trift.co/contact' },
+  { label: 'Privacy', url: 'https://www.trift3.com/privacy' },
+  { label: 'Terms', url: 'https://www.trift3.com/terms' },
+  { label: 'Legal', url: 'https://www.trift3.com/legal' },
+  { label: 'Contact', url: 'https://www.trift3.com/contact' },
 ];
 
 export const FooterNav = () => (

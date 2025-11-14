@@ -1,9 +1,10 @@
 import { PermissionState } from "@/components/StatusCard";
 import { normalizeAngle } from "@/lib/angle";
+import { logWarn } from "@/lib/logger";
 import * as Location from "expo-location";
 import type { PermissionResponse } from "expo-modules-core";
 import { PermissionStatus } from "expo-modules-core";
-import { AppState } from "react-native";
+import { AppState, Linking } from "react-native";
 import { DeviceMotion, Magnetometer } from "expo-sensors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -12,6 +13,7 @@ export type HeadingSensorState = {
   status: PermissionState;
   isChecking: boolean;
   requestPermission: () => Promise<void>;
+  openSettings: () => Promise<void>;
 };
 
 type PermissionMode = "check" | "request";
@@ -44,21 +46,39 @@ const resolvePermissionFetcher = (mode: PermissionMode) => {
     : DeviceMotion.getPermissionsAsync.bind(DeviceMotion);
 };
 
-export const useHeadingSensor = (): HeadingSensorState => {
+type UseHeadingSensorOptions = {
+  locationStatus?: PermissionState;
+};
+
+export const useHeadingSensor = (
+  options?: UseHeadingSensorOptions
+): HeadingSensorState => {
   const [status, setStatus] = useState<PermissionState>("prompt");
+  const [statusRevision, setStatusRevision] = useState(0);
   const [heading, setHeading] = useState(0);
   const [isChecking, setIsChecking] = useState(true);
   const headingWatchRef = useRef<Location.LocationSubscription | null>(
     null
   );
+  const locationStatus = options?.locationStatus ?? "granted";
+
+  const updateStatus = useCallback((nextStatus: PermissionState) => {
+    setStatus((prev) => {
+      if (prev === nextStatus) {
+        return prev;
+      }
+      return nextStatus;
+    });
+    setStatusRevision((rev) => rev + 1);
+  }, []);
 
   const fetchPermissionState = useCallback(
     async (mode: PermissionMode): Promise<PermissionState> => {
       const permissionFetcher = resolvePermissionFetcher(mode);
-      const [permission, isAvailable] = await Promise.all([
-        permissionFetcher(),
-        Magnetometer.isAvailableAsync().catch(() => false),
-      ]);
+      const permission = await permissionFetcher();
+      const isAvailable = await Magnetometer.isAvailableAsync().catch(
+        () => false
+      );
       return evaluatePermissionState(
         permission as PermissionResponse,
         Boolean(isAvailable)
@@ -71,13 +91,13 @@ export const useHeadingSensor = (): HeadingSensorState => {
     setIsChecking(true);
     try {
       const nextStatus = await fetchPermissionState("check");
-      setStatus(nextStatus);
-    } catch (error) {
-      setStatus("denied");
+      updateStatus(nextStatus);
+    } catch {
+      updateStatus("denied");
     } finally {
       setIsChecking(false);
     }
-  }, [fetchPermissionState]);
+  }, [fetchPermissionState, updateStatus]);
 
   useEffect(() => {
     refreshPermission();
@@ -112,30 +132,42 @@ export const useHeadingSensor = (): HeadingSensorState => {
       });
     } catch (error) {
       stopHeadingWatch();
-      setStatus("denied");
+      logWarn("watchHeadingAsync failed", error);
     }
   }, [stopHeadingWatch]);
 
   useEffect(() => {
-    if (status === "granted") {
+    const canStartHeadingWatch =
+      status === "granted" && locationStatus === "granted";
+    if (canStartHeadingWatch) {
       void startHeadingWatch();
     } else {
       stopHeadingWatch();
     }
     return stopHeadingWatch;
-  }, [startHeadingWatch, status, stopHeadingWatch]);
+  }, [
+    locationStatus,
+    startHeadingWatch,
+    status,
+    statusRevision,
+    stopHeadingWatch,
+  ]);
 
   const requestPermission = useCallback(async () => {
     try {
       const nextStatus = await fetchPermissionState("request");
-      setStatus(nextStatus);
-    } catch (error) {
-      setStatus("denied");
+      updateStatus(nextStatus);
+    } catch {
+      updateStatus("denied");
     }
-  }, [fetchPermissionState]);
+  }, [fetchPermissionState, updateStatus]);
+
+  const openSettings = useCallback(async () => {
+    await Linking.openSettings();
+  }, []);
 
   return useMemo(
-    () => ({ heading, status, isChecking, requestPermission }),
-    [heading, status, isChecking, requestPermission]
+    () => ({ heading, status, isChecking, requestPermission, openSettings }),
+    [heading, status, isChecking, requestPermission, openSettings]
   );
 };

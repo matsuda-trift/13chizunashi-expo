@@ -71,6 +71,8 @@ export const CandidateList = ({ items, isLoading, error, onSelect }: Props) => {
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       contentContainerStyle={styles.listContent}
       keyboardShouldPersistTaps="handled"
+      scrollEnabled={false}
+      nestedScrollEnabled
     />
   );
 };
